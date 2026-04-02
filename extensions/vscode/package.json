@@ -1,27 +1,27 @@
 {
-  "name": "continue",
+  "name": "stickybit",
   "icon": "media/icon.png",
-  "author": "Continue Dev, Inc",
+  "author": "SN15",
   "version": "1.3.39",
   "repository": {
     "type": "git",
-    "url": "https://github.com/continuedev/continue"
+    "url": "https://github.com/sn15ai/stickybit"
   },
   "extensionKind": [
     "ui",
     "workspace"
   ],
   "bugs": {
-    "url": "https://github.com/continuedev/continue/issues",
-    "email": "nate@continue.dev"
+    "url": "https://github.com/sn15ai/stickybit/issues",
+    "email": "support@sn15.ai"
   },
-  "homepage": "https://continue.dev",
-  "qna": "https://github.com/continuedev/continue/issues/new/choose",
+  "homepage": "https://sn15.ai",
+  "qna": "https://github.com/sn15ai/stickybit/issues/new/choose",
   "license": "Apache-2.0",
-  "displayName": "Continue - open-source AI code agent",
+  "displayName": "Stickybit",
   "pricing": "Free",
-  "description": "The leading open-source AI code agent",
-  "publisher": "Continue",
+  "description": "Internal coding assistant for SN15 AI & Robotics",
+  "publisher": "SN15",
   "engines": {
     "vscode": "^1.70.0",
     "node": ">=20.20.1"
@@ -84,7 +84,7 @@
       }
     ],
     "configuration": {
-      "title": "Continue",
+      "title": "Stickybit",
       "properties": {
         "continue.telemetryEnabled": {
           "type": "boolean",
@@ -147,239 +147,338 @@
           "type": "number",
           "default": 60,
           "description": "The period of time in minutes between automatic syncs."
+        },
+        "continue.stickybitRequireGoogleSignIn": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "When enabled, Stickybit shows Google sign-in after opening the sidebar. Only Google accounts whose email ends with **@sn15.ai** are approved. Set to false for local development without OAuth."
+        },
+        "continue.stickybitGoogleClientId": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Google OAuth 2.0 **Client ID** (create a *Desktop* OAuth client in Google Cloud Console). Add this **Authorized redirect URI**: `http://127.0.0.1:<port>/oauth2callback` where `<port>` matches `continue.stickybitGoogleOAuthPort` (default 8765)."
+        },
+        "continue.stickybitGoogleClientSecret": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Google OAuth 2.0 **Client Secret** (from the same Desktop OAuth client). Required for some OAuth client configurations. Leave empty if using PKCE without a secret."
+        },
+        "continue.stickybitGoogleOAuthPort": {
+          "type": "number",
+          "default": 8765,
+          "minimum": 1024,
+          "maximum": 65535,
+          "description": "Local port for the OAuth redirect page. Must match the redirect URI registered for your Google OAuth client."
+        },
+        "continue.directApply": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Apply code changes directly to files like Cursor (no accept/reject dialog). When **enabled**, clicking 'Apply' immediately saves changes to the file. When **disabled**, shows diff preview with accept/reject buttons."
+        },
+        "continue.useIntegratedTerminalForAgentCommands": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Run agent **terminal** tool commands in a visible **Stickybit Agent** integrated terminal (Cursor-like) with output capture when Shell Integration is enabled. Disable to use a hidden subprocess instead."
         }
       }
     },
     "commands": [
       {
         "command": "continue.applyCodeFromChat",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Apply code from chat",
         "group": "Continue"
       },
       {
         "command": "continue.acceptDiff",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Accept Diff",
         "group": "Continue"
       },
       {
         "command": "continue.rejectDiff",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Reject Diff",
         "group": "Continue",
         "icon": "$(stop)"
       },
       {
         "command": "continue.acceptVerticalDiffBlock",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Accept Vertical Diff Block",
         "group": "Continue"
       },
       {
         "command": "continue.rejectVerticalDiffBlock",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Reject Vertical Diff Block",
         "group": "Continue"
       },
       {
         "command": "continue.focusEdit",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Add to Edit",
         "group": "Continue"
       },
       {
         "command": "continue.focusContinueInput",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Add Highlighted Code to Context and Clear Chat",
         "group": "Continue"
       },
       {
         "command": "continue.focusContinueInputWithoutClear",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Add to Chat",
         "group": "Continue"
       },
       {
         "command": "continue.debugTerminal",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Debug Terminal",
         "group": "Continue"
       },
       {
         "command": "continue.exitEditMode",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Exit Edit Mode",
         "group": "Continue"
       },
       {
         "command": "continue.openConfigPage",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Open Settings",
         "icon": "$(gear)",
         "group": "Continue"
       },
       {
         "command": "continue.toggleTabAutocompleteEnabled",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Toggle Autocomplete Enabled",
         "group": "Continue"
       },
       {
         "command": "continue.forceAutocomplete",
-        "title": "Continue: Force Autocomplete",
-        "category": "Continue"
+        "title": "Stickybit: Force Autocomplete",
+        "category": "Stickybit"
       },
       {
         "command": "continue.selectFilesAsContext",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Select Files as Context",
         "group": "Continue"
       },
       {
         "command": "continue.newSession",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "New Session",
         "icon": "$(add)",
         "group": "Continue"
       },
       {
         "command": "continue.shareSession",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Share Current Chat Session as Markdown",
         "group": "Continue"
       },
       {
         "command": "continue.viewHistory",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "View History",
         "icon": "$(history)",
         "group": "Continue"
       },
       {
         "command": "continue.viewLogs",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "View Logs",
         "group": "Continue"
       },
       {
         "command": "continue.clearConsole",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Clear Console",
         "icon": "$(clear-all)",
         "group": "Continue"
       },
       {
+        "command": "continue.stickybitClearSignIn",
+        "category": "Stickybit",
+        "title": "Clear Stickybit Google Sign-In",
+        "group": "Continue"
+      },
+      {
+        "command": "continue.stickybitGoogleSignIn",
+        "category": "Stickybit",
+        "title": "Sign in with Google (SN15)",
+        "icon": "$(account)",
+        "group": "Continue"
+      },
+      {
         "command": "continue.navigateTo",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Navigate to a path",
         "group": "Continue"
       },
       {
         "command": "continue.writeCommentsForCode",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Write Comments for this Code",
         "group": "Continue"
       },
       {
         "command": "continue.writeDocstringForCode",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Write a Docstring for this Code",
         "group": "Continue"
       },
       {
         "command": "continue.fixCode",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Fix this Code",
         "group": "Continue"
       },
       {
         "command": "continue.optimizeCode",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Optimize this Code",
         "group": "Continue"
       },
       {
         "command": "continue.fixGrammar",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Fix Grammar / Spelling",
         "group": "Continue"
       },
       {
         "command": "continue.codebaseForceReIndex",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Codebase Force Re-Index",
         "group": "Continue"
       },
       {
         "command": "continue.rebuildCodebaseIndex",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Rebuild codebase index",
         "group": "Continue"
       },
       {
         "command": "continue.docsIndex",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Docs Index",
         "group": "Continue"
       },
       {
         "command": "continue.docsReIndex",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Docs Force Re-Index",
         "group": "Continue"
       },
       {
         "command": "continue.focusContinueInput",
-        "category": "Continue",
-        "title": "Focus Continue Chat",
+        "category": "Stickybit",
+        "title": "Focus Stickybit Chat",
         "group": "Continue"
       },
       {
         "command": "continue.enterEnterpriseLicenseKey",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Enter Enterprise License Key",
         "group": "Continue"
       },
       {
         "command": "continue.toggleNextEditEnabled",
-        "title": "Continue: Toggle Next Edit"
+        "title": "Stickybit: Toggle Next Edit"
       },
       {
         "command": "continue.nextEditWindow.hideNextEditSuggestion",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Hide Next Edit Suggestion"
       },
       {
         "command": "continue.nextEditWindow.acceptNextEditSuggestion",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Accept Next Edit Suggestion"
       },
       {
         "command": "continue.forceNextEdit",
-        "category": "Continue",
-        "title": "Continue: Force Next Edit"
+        "category": "Stickybit",
+        "title": "Stickybit: Force Next Edit"
       },
       {
         "command": "continue.acceptJump",
-        "category": "Continue",
-        "title": "Continue: Accept Jump Suggestion"
+        "category": "Stickybit",
+        "title": "Stickybit: Accept Jump Suggestion"
       },
       {
         "command": "continue.rejectJump",
-        "category": "Continue",
-        "title": "Continue: Reject Jump Suggestion"
+        "category": "Stickybit",
+        "title": "Stickybit: Reject Jump Suggestion"
       },
       {
         "command": "continue.generateRule",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Generate Rule",
         "group": "Continue"
       },
       {
         "command": "continue.openInNewWindow",
-        "category": "Continue",
+        "category": "Stickybit",
         "title": "Open in new window",
+        "group": "Continue"
+      },
+      {
+        "command": "continue.composer.open",
+        "category": "Stickybit",
+        "title": "Open Composer",
+        "group": "Continue"
+      },
+      {
+        "command": "continue.composer.acceptCurrentDiff",
+        "category": "Stickybit",
+        "title": "Composer: Accept Current Diff",
+        "group": "Continue"
+      },
+      {
+        "command": "continue.composer.rejectCurrentDiff",
+        "category": "Stickybit",
+        "title": "Composer: Reject Current Diff",
+        "group": "Continue"
+      },
+      {
+        "command": "continue.composer.acceptAll",
+        "category": "Stickybit",
+        "title": "Composer: Accept All Changes",
+        "group": "Continue"
+      },
+      {
+        "command": "continue.composer.rejectAll",
+        "category": "Stickybit",
+        "title": "Composer: Reject All Changes",
+        "group": "Continue"
+      },
+      {
+        "command": "continue.composer.applyChanges",
+        "category": "Stickybit",
+        "title": "Composer: Apply Changes to Files",
+        "group": "Continue"
+      },
+      {
+        "command": "continue.composer.navigateNext",
+        "category": "Stickybit",
+        "title": "Composer: Navigate to Next Diff",
+        "group": "Continue"
+      },
+      {
+        "command": "continue.composer.navigatePrev",
+        "category": "Stickybit",
+        "title": "Composer: Navigate to Previous Diff",
+        "group": "Continue"
+      },
+      {
+        "command": "continue.composer.close",
+        "category": "Stickybit",
+        "title": "Composer: Close Composer",
         "group": "Continue"
       }
     ],
@@ -499,12 +598,48 @@
         "command": "continue.rejectJump",
         "key": "escape",
         "when": "editorTextFocus && continue.jumpDecorationVisible"
+      },
+      {
+        "command": "continue.composer.acceptCurrentDiff",
+        "key": "tab",
+        "mac": "tab",
+        "when": "continue.composerActive && continue.composerFocused"
+      },
+      {
+        "command": "continue.composer.rejectCurrentDiff",
+        "key": "escape",
+        "mac": "escape",
+        "when": "continue.composerActive && continue.composerFocused"
+      },
+      {
+        "command": "continue.composer.acceptAll",
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "when": "continue.composerActive"
+      },
+      {
+        "command": "continue.composer.applyChanges",
+        "key": "ctrl+shift+enter",
+        "mac": "cmd+shift+enter",
+        "when": "continue.composerActive"
+      },
+      {
+        "command": "continue.composer.navigateNext",
+        "key": "ctrl+alt+n",
+        "mac": "cmd+alt+n",
+        "when": "continue.composerActive"
+      },
+      {
+        "command": "continue.composer.navigatePrev",
+        "key": "ctrl+alt+p",
+        "mac": "cmd+alt+p",
+        "when": "continue.composerActive"
       }
     ],
     "submenus": [
       {
         "id": "continue.continueSubMenu",
-        "label": "Continue"
+        "label": "Stickybit"
       }
     ],
     "menus": {
@@ -529,6 +664,21 @@
         },
         {
           "command": "continue.openInNewWindow"
+        },
+        {
+          "command": "continue.composer.open"
+        },
+        {
+          "command": "continue.composer.acceptAll"
+        },
+        {
+          "command": "continue.composer.rejectAll"
+        },
+        {
+          "command": "continue.composer.applyChanges"
+        },
+        {
+          "command": "continue.composer.close"
         }
       ],
       "editor/context": [
@@ -573,6 +723,11 @@
           "when": "view == continue.continueGUIView"
         },
         {
+          "command": "continue.stickybitGoogleSignIn",
+          "group": "navigation@3",
+          "when": "view == continue.continueGUIView"
+        },
+        {
           "command": "continue.openConfigPage",
           "group": "navigation@4",
           "when": "view == continue.continueGUIView"
@@ -606,14 +761,14 @@
       "activitybar": [
         {
           "id": "continue",
-          "title": "Continue",
+          "title": "Stickybit",
           "icon": "media/sidebar-icon.png"
         }
       ],
       "panel": [
         {
           "id": "continueConsole",
-          "title": "Continue Console",
+          "title": "Stickybit Console",
           "icon": "$(window)"
         }
       ]
@@ -623,7 +778,7 @@
         {
           "type": "webview",
           "id": "continue.continueGUIView",
-          "name": "Continue",
+          "name": "Stickybit",
           "icon": "media/sidebar-icon.png",
           "visibility": "visible"
         }
@@ -632,7 +787,7 @@
         {
           "type": "webview",
           "id": "continue.continueConsoleView",
-          "name": "Continue Console",
+          "name": "Stickybit Console",
           "icon": "$(window)",
           "visibility": "visible",
           "when": "config.continue.enableConsole"
@@ -672,6 +827,8 @@
     "write-build-timestamp": "node scripts/write-build-timestamp.js",
     "prepackage": "node scripts/prepackage.js",
     "package": "node scripts/package.js",
+    "install-vsix": "node scripts/install-vsix-to-vscode.js",
+    "package-and-install": "npm run package && npm run install-vsix",
     "package-all": "node scripts/package-all.js",
     "package:pre-release": "node scripts/package.js --pre-release",
     "build:rust": "cargo-cp-artifact -ac sync sync.node -- cargo build --manifest-path ../../sync/Cargo.toml --message-format=json-render-diagnostics",

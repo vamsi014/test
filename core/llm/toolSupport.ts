@@ -290,6 +290,27 @@ export const PROVIDER_TOOL_SUPPORT: Record<string, (model: string) => boolean> =
 
       return false;
     },
+    vllm: (model) => {
+      // vLLM supports tools for models that natively support function calling
+      // Check for known tool-supporting models
+      const lower = model.toLowerCase();
+      if (
+        lower.includes("deepseek") ||
+        lower.includes("llama-3.1") ||
+        lower.includes("llama-3.2") ||
+        lower.includes("llama-3.3") ||
+        lower.includes("llama-4") ||
+        lower.includes("qwen") ||
+        lower.includes("mistral") ||
+        lower.includes("mixtral") ||
+        lower.includes("gemma") ||
+        lower.includes("exaone") ||
+        lower.includes("gpt-oss")
+      ) {
+        return true;
+      }
+      return false;
+    },
     watsonx: (model) => {
       if (model.toLowerCase().includes("guard")) {
         return false;

@@ -55,5 +55,15 @@
   "conventionalCommits.promptBody": false,
   "conventionalCommits.promptFooter": false,
   "conventionalCommits.promptScopes": true,
-  "conventionalCommits.scopes": ["reg"]
+  "conventionalCommits.scopes": ["reg"],
+  "continue.stickybitGoogleClientId": "260958689472-bqtbkhfkctneqlhkv5uo45caboih7l2g.apps.googleusercontent.com",
+  "continue.stickybitGoogleClientSecret": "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",
+  "continue.stickybitRequireGoogleSignIn": true,
+  "continue.stickybitGoogleOAuthPort": 8765,
+  "continue.enableConsole": true,
+  "continue.telemetryEnabled": false,
+  "continue.enableTabAutocomplete": true,
+  "continue.enableNextEdit": true,
+  "continue.directApply": true,
+  "continue.composer.preferComposer": true
 }

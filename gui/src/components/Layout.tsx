@@ -18,6 +18,7 @@ import { ROUTES } from "../util/navigation";
 import { FatalErrorIndicator } from "./config/FatalErrorNotice";
 import TextDialog from "./dialogs";
 import { GenerateRuleDialog } from "./GenerateRuleDialog";
+import StickybitAuthGate from "./StickybitAuthGate";
 import { useMainEditor } from "./mainInput/TipTapEditor";
 import {
   isNewUserOnboarding,
@@ -270,7 +271,9 @@ const Layout = () => {
 
               <GridDiv>
                 <PostHogPageView />
-                <Outlet />
+                <StickybitAuthGate>
+                  <Outlet />
+                </StickybitAuthGate>
                 {/* The fatal error for chat is shown below input */}
                 {!isHome && <FatalErrorIndicator />}
               </GridDiv>

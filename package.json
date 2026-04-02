@@ -1,6 +1,7 @@
 {
   "name": "continue",
   "scripts": {
+    "stickybit:build-install": "bash scripts/build-and-install-stickybit.sh",
     "tsc:watch": "concurrently -n gui,vscode,core,binary -c cyan,magenta,yellow,green \"npm run tsc:watch:gui\" \"npm run tsc:watch:vscode\" \"npm run tsc:watch:core\" \"npm run tsc:watch:binary\"",
     "tsc:watch:gui": "tsc --project gui/tsconfig.json --watch --noEmit --pretty",
     "tsc:watch:vscode": "tsc --project extensions/vscode/tsconfig.json --watch --noEmit --pretty",
@@ -8,6 +9,7 @@
     "tsc:watch:binary": "tsc --project binary/tsconfig.json --watch --noEmit --pretty",
     "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,css,md}\" --ignore-path .gitignore --ignore-path .prettierignore",
     "format:check": "prettier --check \"**/*.{js,jsx,ts,tsx,json,css,md}\" --ignore-path .gitignore --ignore-path .prettierignore",
+    "test:stickybit": "npm --prefix core run vitest -- --run stickybit/sn15Auth && npm --prefix extensions/vscode run test -- --run src/stickybit/googleSignInFlow.vitest.ts && npm --prefix gui run test -- --run src/components/StickybitAuthGate.test.tsx",
     "prepare": "husky"
   },
   "lint-staged": {

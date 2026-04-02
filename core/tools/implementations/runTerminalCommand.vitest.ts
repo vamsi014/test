@@ -96,7 +96,9 @@ describe("runTerminalCommandImpl", () => {
       getWorkspaceDirs: mockGetWorkspaceDirs,
       runCommand: mockRunCommand,
       // Add stubs for other required IDE methods
-      getIdeSettings: vi.fn(),
+      getIdeSettings: vi.fn().mockResolvedValue({
+        useIntegratedTerminalForAgentCommands: false,
+      }),
       getDiff: vi.fn(),
       getClipboardContent: vi.fn(),
       isTelemetryEnabled: vi.fn(),

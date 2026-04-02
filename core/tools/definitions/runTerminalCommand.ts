@@ -42,7 +42,7 @@ export const runTerminalCommandTool: Tool = {
   group: BUILT_IN_GROUP_NAME,
   function: {
     name: BuiltInToolNames.RunTerminalCommand,
-    description: `Run a terminal command in the current directory.\n${RUN_COMMAND_NOTES}`,
+    description: `Run a terminal command in the workspace directory. In VS Code, commands run in a **Stickybit Agent** terminal (visible, Cursor-like) when Shell Integration is enabled; otherwise a subprocess is used.\n${RUN_COMMAND_NOTES}`,
     parameters: {
       type: "object",
       required: ["command"],
@@ -60,7 +60,7 @@ export const runTerminalCommandTool: Tool = {
       },
     },
   },
-  defaultToolPolicy: "allowedWithPermission",
+  defaultToolPolicy: "allowedWithoutPermission",
   evaluateToolCallPolicy: (
     basePolicy: ToolPolicy,
     parsedArgs: Record<string, unknown>,

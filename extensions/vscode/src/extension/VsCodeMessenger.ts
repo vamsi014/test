@@ -23,6 +23,7 @@ import {
 import * as vscode from "vscode";
 
 import { ApplyManager } from "../apply";
+import { ComposerManager } from "../composer";
 import { VerticalDiffManager } from "../diff/vertical/manager";
 import { addCurrentSelectionToEdit } from "../quickEdit/AddCurrentSelection";
 import EditDecorationManager from "../quickEdit/EditDecorationManager";
@@ -33,6 +34,12 @@ import {
 import { handleLLMError } from "../util/errorHandling";
 import { showTutorial } from "../util/tutorial";
 import { getExtensionUri } from "../util/vscode";
+import {
+  getStickybitAuthStatus,
+  openStickybitGoogleOAuthSettings,
+  runStickybitGoogleSignIn,
+  signOutStickybit,
+} from "../stickybit/googleSignInFlow";
 import { VsCodeIde } from "../VsCodeIde";
 import { VsCodeWebviewProtocol } from "../webviewProtocol";
 
@@ -47,6 +54,8 @@ type ToIdeOrWebviewFromCoreProtocol = ToIdeFromCoreProtocol &
  * so we don't have to rewrite some of the handlers
  */
 export class VsCodeMessenger {
+  private composerManager: ComposerManager | null = null;
+
   onWebview<T extends keyof FromWebviewProtocol>(
     messageType: T,
     handler: (
@@ -119,6 +128,40 @@ export class VsCodeMessenger {
     this.onWebview("focusEditor", (msg) => {
       vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup");
     });
+
+    this.onWebview("stickybit/getAuthStatus", () => {
+      return getStickybitAuthStatus();
+    });
+
+    this.onWebview("stickybit/googleSignIn", async () => {
+      return runStickybitGoogleSignIn(this.context);
+    });
+
+    this.onWebview("stickybit/signOut", async () => {
+      await signOutStickybit();
+    });
+    this.onWebview("stickybit/openGoogleOAuthSettings", () => {
+      openStickybitGoogleOAuthSettings();
+    });
+
+    // Initialize ComposerManager
+    verticalDiffManagerPromise.then((verticalDiffManager) => {
+      this.composerManager = new ComposerManager(
+        this.webviewProtocol,
+        verticalDiffManager,
+        this.ide,
+      );
+    });
+
+    // Composer: Open with file edit requests
+    this.onWebview("composer/openWithFiles", async ({ data }) => {
+      if (this.composerManager) {
+        await this.composerManager.openComposer(data.files);
+      } else {
+        vscode.window.showErrorMessage("Composer not initialized yet");
+      }
+    });
+
     this.onWebview("toggleFullScreen", (msg) => {
       vscode.commands.executeCommand("continue.openInNewWindow");
     });
@@ -145,6 +188,11 @@ export class VsCodeMessenger {
         configHandlerPromise,
       ]);
 
+      // Read direct apply setting (default: true for Cursor-like behavior)
+      const directApply = vscode.workspace
+        .getConfiguration("continue")
+        .get<boolean>("directApply", true);
+
       const applyManager = new ApplyManager(
         this.ide,
         webviewProtocol,
@@ -152,7 +200,7 @@ export class VsCodeMessenger {
         configHandler,
       );
 
-      await applyManager.applyToFile(data);
+      await applyManager.applyToFile({ ...data, directApply });
     });
 
     this.onWebview("showTutorial", async (msg) => {
@@ -720,7 +768,7 @@ export class VsCodeMessenger {
       return ide.openFile(msg.data.path);
     });
     this.onWebviewOrCore("runCommand", async (msg) => {
-      await ide.runCommand(msg.data.command);
+      await ide.runCommand(msg.data.command, msg.data.options);
     });
     this.onWebviewOrCore("getSearchResults", async (msg) => {
       return ide.getSearchResults(msg.data.query, msg.data.maxResults);

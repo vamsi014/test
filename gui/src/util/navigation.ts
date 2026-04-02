@@ -16,6 +16,7 @@ export const ROUTES = {
   CONFIG: "/config",
   THEME: "/theme",
   STATS: "/stats",
+  COMPOSER: "/composer",
   // EXAMPLE_ROUTE_WITH_PARAMS: (params: ParamsType) => `/route/${params}`,
 };
 

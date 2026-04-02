@@ -1,8 +1,17 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { appRouter } from "../appRouter";
 import { IdeMessengerContext } from "../context/IdeMessenger";
 
 import { FromCoreProtocol } from "core/protocol";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
+import {
+  acceptDiff,
+  closeComposer,
+  openComposer,
+  rejectDiff,
+  setComposerError,
+  setComposerMode,
+} from "../redux/slices/composerSlice";
 import { setConfigLoading, setConfigResult } from "../redux/slices/configSlice";
 import { setLastNonEditSessionEmpty } from "../redux/slices/editState";
 import { updateIndexingStatus } from "../redux/slices/indexingSlice";
@@ -33,6 +42,7 @@ import {
 import { isJetBrains } from "../util";
 import { setLocalStorage } from "../util/localStorage";
 import { migrateLocalStorage } from "../util/migrateLocalStorage";
+import { ROUTES } from "../util/navigation";
 import { useWebviewListener } from "./useWebviewListener";
 
 function ParallelListeners() {
@@ -269,6 +279,38 @@ function ParallelListeners() {
   useEffect(() => {
     migrateLocalStorage(dispatch);
   }, []);
+
+  // Composer listeners
+  useWebviewListener("composer/open", async (payload) => {
+    dispatch(openComposer(payload.files));
+    appRouter.navigate(ROUTES.COMPOSER);
+  });
+
+  useWebviewListener("composer/updateState", async (state) => {
+    dispatch(setComposerMode(state.mode));
+    if (state.error) {
+      dispatch(setComposerError(state.error));
+    }
+  });
+
+  useWebviewListener("composer/diffAccepted", async (payload) => {
+    dispatch(acceptDiff({ fileUri: payload.fileUri, diffId: payload.diffId }));
+  });
+
+  useWebviewListener("composer/diffRejected", async (payload) => {
+    dispatch(rejectDiff({ fileUri: payload.fileUri, diffId: payload.diffId }));
+  });
+
+  useWebviewListener("composer/fileApplied", async (payload) => {
+    if (!payload.success && payload.error) {
+      dispatch(setComposerError(payload.error));
+    }
+  });
+
+  useWebviewListener("composer/closed", async () => {
+    dispatch(closeComposer());
+    appRouter.navigate(ROUTES.HOME);
+  });
 
   return <></>;
 }

@@ -15,6 +15,29 @@ import {
   ShowFilePayload,
 } from "../";
 
+import {
+  ComposerFileChange,
+  ComposerOpenPayload,
+  ComposerState,
+  DiffActionPayload,
+  FileAppliedPayload,
+} from "../composer/types";
+
+export type StickybitGoogleSignInResult = {
+  status: "approved" | "denied";
+  email?: string;
+  reason?: string;
+};
+
+export type StickybitAuthStatus = {
+  approved: boolean;
+  email?: string;
+  /** When false, user may have skipped gate via settings */
+  gateEnabled: boolean;
+  /** True when `continue.stickybitGoogleClientId` is set (required for OAuth) */
+  googleOAuthClientConfigured: boolean;
+};
+
 export type ToIdeFromWebviewProtocol = ToIdeFromWebviewOrCoreProtocol & {
   openUrl: [string, void];
   applyToFile: [ApplyToFilePayload, void];
@@ -84,6 +107,26 @@ export type ToIdeFromWebviewProtocol = ToIdeFromWebviewOrCoreProtocol & {
     },
     void,
   ];
+
+  /** SN15 Stickybit: Google sign-in restricted to @sn15.ai (VS Code handler) */
+  "stickybit/getAuthStatus": [undefined, StickybitAuthStatus];
+  "stickybit/googleSignIn": [undefined, StickybitGoogleSignInResult];
+  "stickybit/signOut": [undefined, void];
+  /** Opens Settings UI focused on the Google OAuth Client ID field */
+  "stickybit/openGoogleOAuthSettings": [undefined, void];
+
+  /** Composer mode - Cursor-like editing experience */
+  "composer/openWithFiles": [{ files: any[] }, void];
+  "composer/acceptDiff": [DiffActionPayload, void];
+  "composer/rejectDiff": [DiffActionPayload, void];
+  "composer/acceptFile": [string, void]; // fileUri
+  "composer/rejectFile": [string, void]; // fileUri
+  "composer/acceptAll": [undefined, void];
+  "composer/rejectAll": [undefined, void];
+  "composer/applyChanges": [undefined, void];
+  "composer/navigateNext": [undefined, void];
+  "composer/navigatePrev": [undefined, void];
+  "composer/close": [undefined, void];
 };
 
 export type ToWebviewFromIdeProtocol = ToWebviewFromIdeOrCoreProtocol & {
@@ -110,9 +153,19 @@ export type ToWebviewFromIdeProtocol = ToWebviewFromIdeOrCoreProtocol & {
   incrementFtc: [undefined, void];
   openOnboardingCard: [undefined, void];
   applyCodeFromChat: [undefined, void];
+  /** IDE notifies webview to re-check auth (e.g. after palette sign-in) */
+  "stickybit/refreshAuth": [undefined, void];
   updateApplyState: [ApplyState, void];
   exitEditMode: [undefined, void];
   focusEdit: [undefined, void];
   generateRule: [undefined, void];
   addToChat: [AddToChatPayload, void];
+
+  /** Composer mode messages from IDE to Webview */
+  "composer/open": [ComposerOpenPayload, void];
+  "composer/updateState": [ComposerState, void];
+  "composer/diffAccepted": [DiffActionPayload, void];
+  "composer/diffRejected": [DiffActionPayload, void];
+  "composer/fileApplied": [FileAppliedPayload, void];
+  "composer/closed": [undefined, void];
 };

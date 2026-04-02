@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 
 import { getTheme } from "./util/getTheme";
 import { getExtensionVersion, getvsCodeUriScheme } from "./util/util";
+import { getContinueBoolean } from "./util/continueSettings";
 import { getExtensionUri, getNonce, getUniqueId } from "./util/vscode";
 import { VsCodeWebviewProtocol } from "./webviewProtocol";
 
@@ -22,13 +23,21 @@ export class ContinueGUIWebviewViewProvider
     _context: vscode.WebviewViewResolveContext,
     _token: vscode.CancellationToken,
   ): void | Thenable<void> {
-    this.webviewProtocol.webview = webviewView.webview;
-    this._webviewView = webviewView;
-    this._webview = webviewView.webview;
-    webviewView.webview.html = this.getSidebarContent(
-      this.extensionContext,
-      webviewView,
-    );
+    try {
+      this.webviewProtocol.webview = webviewView.webview;
+      this._webviewView = webviewView;
+      this._webview = webviewView.webview;
+      webviewView.webview.html = this.getSidebarContent(
+        this.extensionContext,
+        webviewView,
+      );
+    } catch (error) {
+      console.error("Error in resolveWebviewView:", error);
+      vscode.window.showErrorMessage(
+        `Stickybit failed to load: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw error;
+    }
   }
 
   private _webview?: vscode.Webview;
@@ -74,21 +83,28 @@ export class ContinueGUIWebviewViewProvider
     const extensionUri = getExtensionUri();
     let scriptUri: string;
     let styleMainUri: string;
+
+    // gui/ is populated by copying gui/dist from the Vite build (see prepackage.js)
     const vscMediaUrl: string = panel.webview
       .asWebviewUri(vscode.Uri.joinPath(extensionUri, "gui"))
       .toString();
 
-    const inDevelopmentMode =
-      context?.extensionMode === vscode.ExtensionMode.Development;
+    // FORCE Production Mode to avoid localhost:5173 errors
+    const inDevelopmentMode = false;
+
     if (inDevelopmentMode) {
       scriptUri = "http://localhost:5173/src/main.tsx";
       styleMainUri = "http://localhost:5173/src/index.css";
     } else {
       scriptUri = panel.webview
-        .asWebviewUri(vscode.Uri.joinPath(extensionUri, "gui/assets/index.js"))
+        .asWebviewUri(
+          vscode.Uri.joinPath(extensionUri, "gui", "assets", "index.js"),
+        )
         .toString();
       styleMainUri = panel.webview
-        .asWebviewUri(vscode.Uri.joinPath(extensionUri, "gui/assets/index.css"))
+        .asWebviewUri(
+          vscode.Uri.joinPath(extensionUri, "gui", "assets", "index.css"),
+        )
         .toString();
     }
 
@@ -108,8 +124,13 @@ export class ContinueGUIWebviewViewProvider
     };
 
     const nonce = getNonce();
-
     const currentTheme = getTheme();
+
+    const stickybitRequireGoogleSignIn = getContinueBoolean(
+      "stickybitRequireGoogleSignIn",
+      true,
+    );
+
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (
         e.affectsConfiguration("workbench.colorTheme") ||
@@ -120,7 +141,6 @@ export class ContinueGUIWebviewViewProvider
         e.affectsConfiguration("workbench.preferredHighContrastColorTheme") ||
         e.affectsConfiguration("workbench.preferredHighContrastLightColorTheme")
       ) {
-        // Send new theme to GUI to update embedded Monaco themes
         void this.webviewProtocol?.request("setTheme", { theme: getTheme() });
       }
     });
@@ -133,9 +153,9 @@ export class ContinueGUIWebviewViewProvider
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <script>const vscode = acquireVsCodeApi();</script>
+        <script>window.__STICKYBIT_REQUIRE_GOOGLE__=${JSON.stringify(stickybitRequireGoogleSignIn)};</script>
         <link href="${styleMainUri}" rel="stylesheet">
-
-        <title>Continue</title>
+        <title>Stickybit</title>
       </head>
       <body>
         <div id="root"></div>

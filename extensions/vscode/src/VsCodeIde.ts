@@ -20,6 +20,7 @@ import { getExtensionUri, openEditorAndRevealRange } from "./util/vscode";
 import { VsCodeWebviewProtocol } from "./webviewProtocol";
 
 import type {
+  ContextItem,
   DocumentSymbol,
   FileStatsMap,
   FileType,
@@ -349,10 +350,169 @@ class VsCodeIde implements IDE {
     }
 
     if (!terminal) {
-      terminal = vscode.window.createTerminal(options?.terminalName);
+      terminal = vscode.window.createTerminal({
+        name: options?.terminalName,
+        cwd: options?.cwd,
+      });
     }
     terminal.show();
     terminal.sendText(command, false);
+  }
+
+  private static readonly AGENT_TERMINAL_NAME = "Stickybit Agent";
+
+  /**
+   * Runs a shell command in a visible integrated terminal and captures output via
+   * shell integration (VS Code 1.93+). Returns null to use subprocess fallback.
+   */
+  async runAgentTerminalCommand(
+    command: string,
+    cwd: string,
+    options?: {
+      waitForCompletion?: boolean;
+      onPartialOutput?: (params: {
+        toolCallId: string;
+        contextItems: ContextItem[];
+      }) => void;
+      toolCallId?: string;
+    },
+  ): Promise<{ output: string; exitCode: number | null } | null> {
+    const settings = vscode.workspace.getConfiguration(EXTENSION_NAME);
+    if (!settings.get<boolean>("useIntegratedTerminalForAgentCommands", true)) {
+      return null;
+    }
+
+    const win = vscode.window as unknown as {
+      onDidStartTerminalShellExecution?: (
+        listener: (e: any) => void,
+      ) => vscode.Disposable;
+      onDidEndTerminalShellExecution?: (
+        listener: (e: any) => void,
+      ) => vscode.Disposable;
+    };
+
+    if (
+      typeof win.onDidStartTerminalShellExecution !== "function" ||
+      typeof win.onDidEndTerminalShellExecution !== "function"
+    ) {
+      return null;
+    }
+
+    const colorEnv = {
+      ...process.env,
+      FORCE_COLOR: "1",
+      COLORTERM: "truecolor",
+      TERM: "xterm-256color",
+      CLICOLOR: "1",
+      CLICOLOR_FORCE: "1",
+    } as NodeJS.ProcessEnv;
+
+    const existing = vscode.window.terminals.find(
+      (t) => t.name === VsCodeIde.AGENT_TERMINAL_NAME,
+    );
+    const terminal =
+      existing ??
+      vscode.window.createTerminal({
+        name: VsCodeIde.AGENT_TERMINAL_NAME,
+        cwd,
+        env: colorEnv,
+      });
+
+    const commandLine = existing
+      ? `${VsCodeIde.cdPrefixForShell(cwd)}${command}`
+      : command;
+
+    terminal.show();
+
+    let collectedOutput = "";
+    let settled = false;
+
+    return await new Promise((resolve) => {
+      const timeoutMs = 120_000;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          disposeAll();
+          resolve({
+            output:
+              collectedOutput ||
+              "[Timeout: no shell integration output — disable continue.useIntegratedTerminalForAgentCommands or enable Shell Integration in VS Code settings]",
+            exitCode: null,
+          });
+        }
+      }, timeoutMs);
+
+      const subStart = win.onDidStartTerminalShellExecution!(async (e: any) => {
+        if (e.terminal !== terminal) {
+          return;
+        }
+        try {
+          const stream = e.execution?.read?.();
+          if (!stream) {
+            return;
+          }
+          for await (const chunk of stream) {
+            const piece =
+              typeof chunk === "string"
+                ? chunk
+                : String(
+                    (chunk as { value?: string })?.value ??
+                      (chunk as { commandLine?: { value?: string } })
+                        ?.commandLine?.value ??
+                      "",
+                  );
+            collectedOutput += piece;
+            if (options?.onPartialOutput && options.toolCallId) {
+              options.onPartialOutput({
+                toolCallId: options.toolCallId,
+                contextItems: [
+                  {
+                    name: "Terminal",
+                    description: "Terminal command output",
+                    content: collectedOutput,
+                  },
+                ],
+              });
+            }
+          }
+        } catch {
+          // Stream errors are non-fatal; exit event still resolves.
+        }
+      });
+
+      const subEnd = win.onDidEndTerminalShellExecution!((e: any) => {
+        if (e.terminal !== terminal) {
+          return;
+        }
+        if (settled) {
+          return;
+        }
+        settled = true;
+        clearTimeout(timer);
+        disposeAll();
+        const code = e.exitCode;
+        resolve({
+          output: collectedOutput,
+          exitCode: typeof code === "number" ? code : null,
+        });
+      });
+
+      function disposeAll() {
+        subStart.dispose();
+        subEnd.dispose();
+      }
+
+      terminal.sendText(commandLine, true);
+    });
+  }
+
+  private static cdPrefixForShell(cwd: string): string {
+    const q = cwd.replace(/'/g, "'\\''");
+    if (process.platform === "win32") {
+      const wq = cwd.replace(/"/g, '""');
+      return `cd /d "${wq}" && `;
+    }
+    return `cd '${q}' && `;
   }
 
   async saveFile(fileUri: string): Promise<void> {
@@ -693,6 +853,10 @@ class VsCodeIde implements IDE {
       pauseCodebaseIndexOnStart: settings.get<boolean>(
         "pauseCodebaseIndexOnStart",
         false,
+      ),
+      useIntegratedTerminalForAgentCommands: settings.get<boolean>(
+        "useIntegratedTerminalForAgentCommands",
+        true,
       ),
     };
     return ideSettings;

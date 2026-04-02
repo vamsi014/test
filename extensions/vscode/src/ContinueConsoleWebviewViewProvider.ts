@@ -3,6 +3,7 @@ import { EXTENSION_NAME } from "core/control-plane/env";
 import { LLMLogger } from "core/llm/logger";
 import * as vscode from "vscode";
 
+import { getContinueBoolean } from "./util/continueSettings";
 import { getExtensionUri, getNonce } from "./util/vscode";
 
 interface FromConsoleView {
@@ -10,8 +11,7 @@ interface FromConsoleView {
   uuid: string;
 }
 
-// Maximum interactions we retain; when we exceed this, we drop the
-// oldest and also send a message to the view to do the same.
+// Maximum interactions we retain
 const MAX_INTERACTIONS = 50;
 
 export class ContinueConsoleWebviewViewProvider
@@ -155,20 +155,26 @@ export class ContinueConsoleWebviewViewProvider
     let scriptUri: string;
     let styleMainUri: string;
 
-    const inDevelopmentMode =
-      context?.extensionMode === vscode.ExtensionMode.Development;
+    // FORCE Production Mode
+    const inDevelopmentMode = false;
+
     if (inDevelopmentMode) {
       scriptUri = "http://localhost:5173/src/console.tsx";
       styleMainUri = "http://localhost:5173/src/indexConsole.css";
     } else {
       scriptUri = panel.webview
         .asWebviewUri(
-          vscode.Uri.joinPath(extensionUri, "gui/assets/indexConsole.js"),
+          vscode.Uri.joinPath(extensionUri, "gui", "assets", "indexConsole.js"),
         )
         .toString();
       styleMainUri = panel.webview
         .asWebviewUri(
-          vscode.Uri.joinPath(extensionUri, "gui/assets/indexConsole.css"),
+          vscode.Uri.joinPath(
+            extensionUri,
+            "gui",
+            "assets",
+            "indexConsole.css",
+          ),
         )
         .toString();
     }
@@ -190,15 +196,21 @@ export class ContinueConsoleWebviewViewProvider
 
     const nonce = getNonce();
 
+    const stickybitRequireGoogleSignIn = getContinueBoolean(
+      "stickybitRequireGoogleSignIn",
+      true,
+    );
+
     return `<!DOCTYPE html>
     <html lang="en">
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <script>const vscode = acquireVsCodeApi();</script>
+        <script>window.__STICKYBIT_REQUIRE_GOOGLE__=${JSON.stringify(stickybitRequireGoogleSignIn)};</script>
         <link href="${styleMainUri}" rel="stylesheet">
 
-        <title>Continue</title>
+        <title>Stickybit Console</title>
       </head>
       <body>
         <div id="root"></div>

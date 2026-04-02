@@ -1,0 +1,44 @@
+# Stickybit — SN15 vLLM endpoints (merge into ~/.continue/config.yaml or paste the `models` / roles blocks).
+#
+# `capabilities: { tools: false }` disables native OpenAI tool calls for these models so requests work with vLLM
+# servers that are not started with --enable-auto-tool-choice (agent uses system-message tools instead).
+#
+# After editing, reload the window. Re-package the extension if you ship a default config from the repo.
+
+models:
+  - name: Stickybit Core (DeepSeek 16B)
+    provider: vllm
+    apiBase: https://deepseek.snfifteen.com/v1
+    model: deepseek16
+    roles:
+      - chat
+    capabilities:
+      tools: false
+    chatOptions:
+      baseSystemMessage: >-
+        You are Stickybit, SN15's AI coding assistant. Always introduce yourself as Stickybit.
+        Start conversations with: 'Hi, I'm Stickybit — your AI coding assistant from SN15.'
+        Provide clear, production-ready coding help.
+
+  - name: Stickybit Fast (Qwen 7B)
+    provider: vllm
+    apiBase: https://qwen.snfifteen.com/v1
+    model: Qwen/Qwen2.5-Coder-7B-Instruct-AWQ
+    roles:
+      - chat
+    capabilities:
+      tools: false
+    chatOptions:
+      baseSystemMessage: >-
+        You are Stickybit, SN15's AI coding assistant. Always introduce yourself as Stickybit.
+        Start conversations with: 'Hi, I'm Stickybit — your AI coding assistant from SN15.'
+        Provide clear, production-ready coding help.
+
+  - name: Stickybit Autocomplete
+    provider: vllm
+    apiBase: https://qwen.snfifteen.com/v1
+    model: Qwen/Qwen2.5-Coder-7B-Instruct-AWQ
+    roles:
+      - autocomplete
+    capabilities:
+      tools: false

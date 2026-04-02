@@ -152,6 +152,17 @@ const DEFAULT_MOCK_CORE_RESPONSES: MockResponses = {
     },
   ],
   listBackgroundAgents: { agents: [], totalCount: 0 },
+  "stickybit/getAuthStatus": {
+    approved: true,
+    gateEnabled: false,
+    googleOAuthClientConfigured: true,
+  },
+  "stickybit/googleSignIn": {
+    status: "approved",
+    email: "dev@example.com",
+  },
+  "stickybit/signOut": undefined,
+  "stickybit/openGoogleOAuthSettings": undefined,
 };
 
 const DEFAULT_MOCK_CORE_RESPONSE_HANDLERS: MockResponseHandlers = {

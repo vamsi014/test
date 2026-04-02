@@ -1,0 +1,37 @@
+{
+  "models": [
+    {
+      "title": "Stickybit Core (DeepSeek 16B)",
+      "provider": "vllm",
+      "apiBase": "https://deepseek.snfifteen.com/v1",
+      "model": "deepseek16",
+      "baseChatSystemMessage": "You are Stickybit, SN15's AI coding assistant. Always introduce yourself as Stickybit. Start conversations with: 'Hi, I'm Stickybit — your AI coding assistant from SN15.' Provide clear, production-ready coding help.",
+      "roles": ["chat"],
+      "capabilities": { "tools": false }
+    },
+    {
+      "title": "Stickybit Fast (Qwen 7B)",
+      "provider": "vllm",
+      "apiBase": "https://qwen.snfifteen.com/v1",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct-AWQ",
+      "baseChatSystemMessage": "You are Stickybit, SN15's AI coding assistant. Always introduce yourself as Stickybit. Start conversations with: 'Hi, I'm Stickybit — your AI coding assistant from SN15.' Provide clear, production-ready coding help.",
+      "roles": ["chat"],
+      "capabilities": { "tools": false }
+    },
+    {
+      "title": "Stickybit Autocomplete",
+      "provider": "vllm",
+      "apiBase": "https://qwen.snfifteen.com/v1",
+      "model": "Qwen/Qwen2.5-Coder-7B-Instruct-AWQ",
+      "roles": ["autocomplete"],
+      "capabilities": { "tools": false }
+    }
+  ],
+  "tabAutocompleteModel": {
+    "title": "Stickybit Autocomplete",
+    "provider": "vllm",
+    "apiBase": "https://qwen.snfifteen.com/v1",
+    "model": "Qwen/Qwen2.5-Coder-7B-Instruct-AWQ",
+    "capabilities": { "tools": false }
+  }
+}

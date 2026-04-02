@@ -178,3 +178,13 @@ keys
 .copy-status
 .copy-log
 
+# Local Cursor/agent artifacts
+.cursor/
+
+# Local-only scratch artifacts
+output.png
+hello_world.py
+
+# Large local deployment bundles
+stickybit-team-deployment-*.zip
+

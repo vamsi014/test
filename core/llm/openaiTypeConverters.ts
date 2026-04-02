@@ -231,8 +231,17 @@ export function toChatBody(
     stream: options.stream ?? true,
     stop: options.stop,
     prediction: options.prediction,
-    tool_choice: options.toolChoice,
   };
+
+  // Omit tool_choice when it is "auto". OpenAI-compatible APIs default to the same
+  // behavior, but vLLM rejects explicit "auto" unless the server is launched with
+  // --enable-auto-tool-choice and --tool-call-parser (see vllm-project/vllm#9986).
+  const tc = options.toolChoice as
+    | ChatCompletionCreateParams["tool_choice"]
+    | undefined;
+  if (tc !== undefined && tc !== "auto") {
+    params.tool_choice = tc;
+  }
 
   if (options.tools?.length) {
     params.tools = options.tools

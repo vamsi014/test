@@ -1,12 +1,15 @@
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { inferResolvedUriFromRelativePath } from "core/util/ideUtils";
+import { ChatHistoryItemWithMessageId } from "../../../redux/slices/sessionSlice";
+import { collectComposerFileEditsFromMessage } from "../../../util/composerFromChat";
 import { renderContextItems } from "core/util/messageContent";
+import { inferResolvedUriFromRelativePath } from "core/util/ideUtils";
 import { useContext, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { useIdeMessengerRequest } from "../../../hooks/useIdeMessengerRequest";
 import { useWebviewListener } from "../../../hooks/useWebviewListener";
 import { getStatusIcon } from "../../../pages/gui/ToolCallDiv/utils";
-import { useAppSelector } from "../../../redux/hooks";
+import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import { selectToolCallById } from "../../../redux/selectors/selectToolCalls";
 import {
   selectApplyStateByStreamId,
@@ -22,6 +25,14 @@ import { CreateFileButton } from "./CreateFileButton";
 import { FileInfo } from "./FileInfo";
 import { InsertButton } from "./InsertButton";
 import { RunInTerminalButton } from "./RunInTerminalButton";
+
+function getHistoryItemTextBody(
+  item: ChatHistoryItemWithMessageId | undefined,
+): string {
+  if (!item) return "";
+  const c = item.message.content;
+  return typeof c === "string" ? c : JSON.stringify(c);
+}
 
 export interface StepContainerPreToolbarProps {
   showToolCallStatusIcon?: boolean;
@@ -57,6 +68,8 @@ export function StepContainerPreToolbar({
   collapsible,
 }: StepContainerPreToolbarProps) {
   const ideMessenger = useContext(IdeMessengerContext);
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
   const history = useAppSelector((state) => state.session.history);
   const [isExpanded, setIsExpanded] = useState(expanded ?? true);
 
@@ -239,6 +252,28 @@ export function StepContainerPreToolbar({
     }
   }
 
+  async function onClickComposer() {
+    const currentMessage = history[itemIndex ?? history.length - 1];
+    if (!currentMessage) return;
+
+    const content = getHistoryItemTextBody(currentMessage);
+
+    const fileEdits = await collectComposerFileEditsFromMessage(
+      content,
+      ideMessenger.ide,
+      {
+        relativeFilepath,
+        fallbackCodeBlock: codeBlockContent,
+      },
+    );
+
+    if (fileEdits.length > 0) {
+      ideMessenger.post("composer/openWithFiles", {
+        files: fileEdits,
+      });
+    }
+  }
+
   const renderActionButtons = () => {
     const isPendingToolCall = toolCallApplyState?.status === "not-started";
 
@@ -271,6 +306,12 @@ export function StepContainerPreToolbar({
     }
 
     if (fileExists || !relativeFilepath) {
+      // Check if there are multiple code blocks in the message (show Composer button)
+      const currentMessage = history[itemIndex ?? history.length - 1];
+      const content = getHistoryItemTextBody(currentMessage);
+      const codeBlockMatches = content.match(/```/g);
+      const hasMultipleCodeBlocks = (codeBlockMatches?.length || 0) > 2; // > 2 because each block has opening and closing ```
+
       return (
         <ApplyActions
           disableManualApply={disableManualApply}
@@ -278,6 +319,8 @@ export function StepContainerPreToolbar({
           onClickApply={onClickApply}
           onClickAccept={() => handleDiffAction("accept")}
           onClickReject={() => handleDiffAction("reject")}
+          onClickComposer={onClickComposer}
+          showComposerButton={hasMultipleCodeBlocks}
         />
       );
     }

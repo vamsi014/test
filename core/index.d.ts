@@ -492,7 +492,12 @@ export interface PromptLog {
   completion: string;
 }
 
-export type MessageModes = "chat" | "agent" | "plan" | "background";
+export type MessageModes =
+  | "chat"
+  | "agent"
+  | "plan"
+  | "background"
+  | "websearch";
 
 export type ToolStatus =
   | "generating" // Tool call arguments are being streamed from the LLM
@@ -817,6 +822,8 @@ export interface IdeSettings {
   userToken: string;
   continueTestEnvironment: "none" | "production" | "staging" | "local";
   pauseCodebaseIndexOnStart: boolean;
+  /** When false, agent terminal commands use subprocess instead of the integrated terminal. */
+  useIntegratedTerminalForAgentCommands?: boolean;
 }
 
 export interface FileStats {
@@ -872,6 +879,23 @@ export interface IDE {
   getExternalUri?(uri: string): Promise<string>;
 
   runCommand(command: string, options?: TerminalOptions): Promise<void>;
+
+  /**
+   * Run an agent terminal command in the IDE’s integrated terminal with output capture
+   * (VS Code shell integration). Return null to fall back to subprocess execution.
+   */
+  runAgentTerminalCommand?: (
+    command: string,
+    cwd: string,
+    options?: {
+      waitForCompletion?: boolean;
+      onPartialOutput?: (params: {
+        toolCallId: string;
+        contextItems: ContextItem[];
+      }) => void;
+      toolCallId?: string;
+    },
+  ) => Promise<{ output: string; exitCode: number | null } | null>;
 
   saveFile(fileUri: string): Promise<void>;
 
@@ -1910,6 +1934,8 @@ export interface TerminalOptions {
   reuseTerminal?: boolean;
   terminalName?: string;
   waitForCompletion?: boolean;
+  /** Working directory for a new terminal (VS Code–capable IDEs). */
+  cwd?: string;
 }
 
 export type RuleSource =

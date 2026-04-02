@@ -84,6 +84,16 @@ export class OpenAIApi implements BaseLlmApi {
         body.parallel_tool_calls = false;
       }
     }
+
+    // vLLM and some OpenAI-compatible servers error on explicit tool_choice "auto"
+    // unless started with --enable-auto-tool-choice and --tool-call-parser.
+    // The official Chat Completions API defaults to the same behavior when omitted.
+    if (body.tool_choice === "auto") {
+      delete (
+        body as { tool_choice?: ChatCompletionCreateParams["tool_choice"] }
+      ).tool_choice;
+    }
+
     return body;
   }
 

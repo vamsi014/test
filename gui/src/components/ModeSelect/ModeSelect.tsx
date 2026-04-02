@@ -43,6 +43,8 @@ export function ModeSelect() {
     if (mode === "chat") {
       dispatch(setMode("plan"));
     } else if (mode === "plan") {
+      dispatch(setMode("websearch"));
+    } else if (mode === "websearch") {
       dispatch(setMode("agent"));
     } else if (mode === "agent") {
       // Skip background mode if local agent is selected
@@ -117,7 +119,9 @@ export function ModeSelect() {
                 ? "Agent"
                 : mode === "background"
                   ? "Background"
-                  : "Plan"}
+                  : mode === "websearch"
+                    ? "Web Search"
+                    : "Plan"}
           </span>
           <ChevronDownIcon
             className="h-2 w-2 flex-shrink-0"
@@ -164,6 +168,24 @@ export function ModeSelect() {
             {!isGoodAtAgentMode && notGreatAtAgent("Plan")}
             <CheckIcon
               className={`ml-auto h-3 w-3 ${mode === "plan" ? "" : "opacity-0"}`}
+            />
+          </ListboxOption>
+
+          <ListboxOption value="websearch" className={"gap-1"}>
+            <div className="flex flex-row items-center gap-1.5">
+              <ModeIcon mode="websearch" />
+              <span className="">Web Search</span>
+              <ToolTip
+                style={{
+                  zIndex: 200001,
+                }}
+                content="Search the web for real-time information"
+              >
+                <InformationCircleIcon className="h-2.5 w-2.5 flex-shrink-0" />
+              </ToolTip>
+            </div>
+            <CheckIcon
+              className={`ml-auto h-3 w-3 ${mode === "websearch" ? "" : "opacity-0"}`}
             />
           </ListboxOption>
 

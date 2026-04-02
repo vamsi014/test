@@ -37,6 +37,7 @@ function getShellCommand(command: string): { shell: string; args: string[] } {
 }
 
 import { fileURLToPath } from "node:url";
+import type { ContextItem, ToolExtras } from "../..";
 import { ToolImpl } from ".";
 import {
   isProcessBackgrounded,
@@ -97,6 +98,90 @@ const getColorEnv = () => ({
   CLICOLOR_FORCE: "1",
 });
 
+/** Prefix so a reused terminal runs in the workspace directory (Cursor-like cwd). */
+function cdPrefixForAgentShell(cwd: string): string {
+  const q = cwd.replace(/'/g, "'\\''");
+  if (process.platform === "win32") {
+    const wq = cwd.replace(/"/g, '""');
+    return `cd /d "${wq}" && `;
+  }
+  return `cd '${q}' && `;
+}
+
+/**
+ * Prefer the IDE integrated terminal (visible, correct cwd) with shell-integration
+ * capture when the IDE supports it; otherwise return null to use subprocess fallback.
+ */
+async function tryLocalIntegratedTerminal(
+  extras: ToolExtras,
+  command: string,
+  cwd: string,
+  waitForCompletion: boolean,
+  toolCallId: string,
+): Promise<ContextItem[] | null> {
+  const ideSettings = await extras.ide.getIdeSettings();
+  if (ideSettings?.useIntegratedTerminalForAgentCommands === false) {
+    return null;
+  }
+
+  if (!waitForCompletion) {
+    if (extras.onPartialOutput) {
+      extras.onPartialOutput({
+        toolCallId,
+        contextItems: [
+          {
+            name: "Terminal",
+            description: "Terminal command output",
+            content: "",
+            status: "Command is running in the background...",
+          },
+        ],
+      });
+    }
+    await extras.ide.runCommand(`${cdPrefixForAgentShell(cwd)}${command}`, {
+      terminalName: "Stickybit Agent",
+      cwd,
+      reuseTerminal: true,
+    });
+    return [
+      {
+        name: "Terminal",
+        description: "Terminal command output",
+        content: "",
+        status: "Command is running in the background...",
+      },
+    ];
+  }
+
+  if (typeof extras.ide.runAgentTerminalCommand !== "function") {
+    return null;
+  }
+
+  const result = await extras.ide.runAgentTerminalCommand(command, cwd, {
+    onPartialOutput: extras.onPartialOutput,
+    toolCallId,
+    waitForCompletion: true,
+  });
+
+  if (result === null) {
+    return null;
+  }
+
+  const ok = result.exitCode === 0 || result.exitCode === null;
+  const status = ok
+    ? "Command completed"
+    : `Command failed with exit code ${result.exitCode}`;
+
+  return [
+    {
+      name: "Terminal",
+      description: "Terminal command output",
+      content: result.output,
+      status,
+    },
+  ];
+}
+
 // Only spawn processes locally when there is no remote workspace.
 // With extensionKind: ["ui", "workspace"], the extension host almost always
 // runs on the local machine. childProcess.spawn() executes on the extension
@@ -116,12 +201,23 @@ export const runTerminalCommandImpl: ToolImpl = async (args, extras) => {
   const toolCallId = extras.toolCallId || "";
 
   if (LOCAL_ONLY.includes(ideInfo.remoteName)) {
+    const workspaceDirs = await extras.ide.getWorkspaceDirs();
+    const cwd = resolveWorkingDirectory(workspaceDirs);
+
+    const integrated = await tryLocalIntegratedTerminal(
+      extras,
+      command,
+      cwd,
+      waitForCompletion,
+      toolCallId,
+    );
+    if (integrated !== null) {
+      return integrated;
+    }
+
     // For streaming output
     if (extras.onPartialOutput) {
       try {
-        const workspaceDirs = await extras.ide.getWorkspaceDirs();
-        const cwd = resolveWorkingDirectory(workspaceDirs);
-
         return new Promise((resolve, reject) => {
           let terminalOutput = "";
           let timeoutId: ReturnType<typeof setTimeout> | undefined;
@@ -368,9 +464,6 @@ export const runTerminalCommandImpl: ToolImpl = async (args, extras) => {
       }
     } else {
       // Fallback to non-streaming for older clients
-      const workspaceDirs = await extras.ide.getWorkspaceDirs();
-      const cwd = resolveWorkingDirectory(workspaceDirs);
-
       if (waitForCompletion) {
         // Standard execution, waiting for completion
         try {
@@ -556,7 +649,13 @@ export const runTerminalCommandImpl: ToolImpl = async (args, extras) => {
   // For remote environments (SSH, WSL, Dev Container, Codespaces, etc.),
   // delegate to VS Code's integrated terminal which handles remote execution.
   // Note: output capture and waitForCompletion are not yet supported for remotes.
-  await extras.ide.runCommand(command);
+  const workspaceDirsRemote = await extras.ide.getWorkspaceDirs();
+  const cwdRemote = resolveWorkingDirectory(workspaceDirsRemote);
+  await extras.ide.runCommand(`${cdPrefixForAgentShell(cwdRemote)}${command}`, {
+    terminalName: "Stickybit Agent",
+    cwd: cwdRemote,
+    reuseTerminal: true,
+  });
   return [
     {
       name: "Terminal",

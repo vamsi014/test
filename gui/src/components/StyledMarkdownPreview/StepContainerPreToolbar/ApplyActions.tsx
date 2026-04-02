@@ -12,6 +12,8 @@ interface ApplyActionsProps {
   onClickAccept: () => void;
   onClickReject: () => void;
   onClickApply?: () => void;
+  onClickComposer?: () => void;
+  showComposerButton?: boolean;
 }
 
 export function ApplyActions(props: ApplyActionsProps) {
@@ -62,23 +64,54 @@ export function ApplyActions(props: ApplyActionsProps) {
       }
 
       return (
-        <ToolTip place="top" content="Apply Code">
-          <HoverItem
-            data-tooltip-id="codeblock-apply-code-button-tooltip"
-            className="!p-0"
-          >
-            <button
-              data-testid="codeblock-toolbar-apply"
-              className="text-lightgray flex cursor-pointer items-center border-none bg-transparent pl-0 text-xs outline-none hover:brightness-125"
-              onClick={props.onClickApply}
+        <div className="flex items-center gap-2">
+          <ToolTip place="top" content="Apply Code">
+            <HoverItem
+              data-tooltip-id="codeblock-apply-code-button-tooltip"
+              className="!p-0"
             >
-              <div className="text-lightgray flex items-center gap-1">
-                <PlayIcon className="h-3.5 w-3.5" />
-                <span className="xs:inline hidden">Apply</span>
-              </div>
-            </button>
-          </HoverItem>
-        </ToolTip>
+              <button
+                data-testid="codeblock-toolbar-apply"
+                className="text-lightgray flex cursor-pointer items-center border-none bg-transparent pl-0 text-xs outline-none hover:brightness-125"
+                onClick={props.onClickApply}
+              >
+                <div className="text-lightgray flex items-center gap-1">
+                  <PlayIcon className="h-3.5 w-3.5" />
+                  <span className="xs:inline hidden">Apply</span>
+                </div>
+              </button>
+            </HoverItem>
+          </ToolTip>
+
+          {props.showComposerButton && props.onClickComposer && (
+            <ToolTip place="top" content="Open in Composer (Multi-file)">
+              <HoverItem className="!p-0">
+                <button
+                  data-testid="codeblock-toolbar-composer"
+                  className="text-lightgray flex cursor-pointer items-center border-none bg-transparent text-xs outline-none hover:brightness-125"
+                  onClick={props.onClickComposer}
+                >
+                  <div className="text-lightgray flex items-center gap-1">
+                    <svg
+                      className="h-3.5 w-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                      />
+                    </svg>
+                    <span className="xs:inline hidden">Composer</span>
+                  </div>
+                </button>
+              </HoverItem>
+            </ToolTip>
+          )}
+        </div>
       );
   }
 }

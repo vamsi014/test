@@ -31,6 +31,6 @@ exec(command, (error) => {
     throw error;
   }
   console.log(
-    `vsce package completed - extension created at extensions/vscode/build/continue-${version}.vsix`,
+    `vsce package completed - extension VSIX is under extensions/vscode/build/ (see stickybit-${version}.vsix or SN15.stickybit-*.vsix)`,
   );
 });

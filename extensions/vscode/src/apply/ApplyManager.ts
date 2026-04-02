@@ -31,7 +31,8 @@ export class ApplyManager {
     text,
     toolCallId,
     isSearchAndReplace,
-  }: ApplyToFilePayload) {
+    directApply = true, // NEW: Direct apply like Cursor (no accept/reject)
+  }: ApplyToFilePayload & { directApply?: boolean }) {
     if (filepath) {
       await this.ensureFileOpen(filepath);
     }
@@ -42,6 +43,13 @@ export class ApplyManager {
       return;
     }
 
+    // DIRECT APPLY MODE (Like Cursor)
+    if (directApply) {
+      await this.applyDirectly(activeTextEditor, text, filepath);
+      return;
+    }
+
+    // ORIGINAL FLOW (with accept/reject)
     // Capture the original file content before applying changes
     const originalFileContent = activeTextEditor.document.getText();
 
@@ -79,6 +87,44 @@ export class ApplyManager {
         streamId,
         toolCallId,
       );
+    }
+  }
+
+  /**
+   * Apply code directly to file without showing accept/reject dialog
+   * Like Cursor's behavior - instant file creation/editing
+   */
+  private async applyDirectly(
+    editor: vscode.TextEditor,
+    text: string,
+    filepath?: string,
+  ) {
+    try {
+      // Insert or replace content
+      await editor.edit((builder) => {
+        const fullRange = new vscode.Range(
+          new vscode.Position(0, 0),
+          editor.document.lineAt(editor.document.lineCount - 1).range.end,
+        );
+
+        if (editor.document.getText().trim()) {
+          // Replace existing content
+          builder.replace(fullRange, text);
+        } else {
+          // Insert into empty file
+          builder.insert(new vscode.Position(0, 0), text);
+        }
+      });
+
+      // Save the file immediately
+      await editor.document.save();
+
+      // Show success message
+      const fileName =
+        filepath?.split("/").pop() || editor.document.fileName.split("/").pop();
+      vscode.window.showInformationMessage(`✓ Applied to ${fileName}`);
+    } catch (error) {
+      vscode.window.showErrorMessage(`Failed to apply: ${error}`);
     }
   }
 

@@ -30,6 +30,20 @@ Paste this into your coding agent of choice:
 Help me write checks for this codebase: https://continue.dev/walkthrough
 ```
 
+## Stickybit: Composer mode (multi-file apply)
+
+This repo also includes a Stickybit-focused workflow for reviewing and applying **multi-file** changes proposed by an LLM in a single “Composer” UI.
+
+- Quick start: `COMPOSER_QUICK_START.md`
+- Build + test notes: `BUILD_AND_TEST.md` and `TEST_DIRECT_APPLY.md`
+- Design/implementation docs: `COMPOSER_ARCHITECTURE.md` and `COMPOSER_IMPLEMENTATION_SUMMARY.md`
+
+Build and install the VS Code extension (updates normal VS Code, not just the extension host):
+
+```bash
+bash scripts/build-and-install-stickybit.sh
+```
+
 ## How it works
 
 Continue runs agents on every pull request as GitHub status checks. Each agent is a markdown file in your repo at `.continue/checks/`. Green if the code looks good, red with a suggested diff if not. Here is an example that performs a security review:

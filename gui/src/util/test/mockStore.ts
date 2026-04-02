@@ -2,6 +2,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { copyOf } from "core/util";
 import { vi } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
+import composerReducer from "../../redux/slices/composerSlice";
 import configReducer, {
   INITIAL_CONFIG_SLICE,
 } from "../../redux/slices/configSlice";
@@ -31,6 +32,14 @@ export const getEmptyRootState: () => RootState = () => {
     indexing: INITIAL_INDEXING_STATE,
     profiles: INITIAL_PROFILES_STATE,
     tabs: INITIAL_TABS_STATE,
+    composer: {
+      isOpen: false,
+      files: [],
+      currentFileIndex: 0,
+      currentDiffIndex: 0,
+      mode: "idle",
+      autoApply: false,
+    },
   };
   const { streamAborter, ...serializableSession } = INITIAL_SESSION_STATE;
   const sessionCopy = copyOf(serializableSession) as Omit<
@@ -69,6 +78,7 @@ export const createMockStore = (
       indexing: indexingReducer,
       tabs: tabsReducer,
       profiles: profilesReducer,
+      composer: composerReducer,
     },
     preloadedState: {
       ...getEmptyRootState(),

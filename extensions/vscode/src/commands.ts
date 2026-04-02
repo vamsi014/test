@@ -393,6 +393,62 @@ const getCommandsMap: (
     "continue.clearConsole": async () => {
       consoleView.clearLog();
     },
+    "continue.stickybitClearSignIn": async () => {
+      const { signOutStickybit } = await import("./stickybit/googleSignInFlow");
+      await signOutStickybit();
+      void sidebar.webviewProtocol?.request("stickybit/refreshAuth", undefined);
+      void vscode.window.showInformationMessage(
+        "Stickybit sign-in cleared. Close and reopen the Stickybit side panel, or run Developer: Reload Window.",
+      );
+    },
+    "continue.stickybitGoogleSignIn": async () => {
+      const {
+        runStickybitGoogleSignIn,
+        getStickybitAuthStatus,
+        openStickybitGoogleOAuthSettings,
+      } = await import("./stickybit/googleSignInFlow");
+      const status = getStickybitAuthStatus();
+      if (!status.gateEnabled) {
+        void vscode.window.showInformationMessage(
+          "Google sign-in is not required (turn on Stickybit: Require Google Sign-In in settings if you expected a gate).",
+        );
+        return;
+      }
+      if (status.approved) {
+        void vscode.window.showInformationMessage(
+          `Already signed in${status.email ? ` as ${status.email}` : ""}. Run "Stickybit: Clear Stickybit Google Sign-In" to use a different account.`,
+        );
+        return;
+      }
+      if (!status.googleOAuthClientConfigured) {
+        const pick = await vscode.window.showErrorMessage(
+          "Stickybit needs a Google OAuth Client ID before sign-in. Create a Desktop OAuth client in Google Cloud Console, then set continue.stickybitGoogleClientId.",
+          "Open setting",
+        );
+        if (pick === "Open setting") {
+          openStickybitGoogleOAuthSettings();
+        }
+        return;
+      }
+      const result = await runStickybitGoogleSignIn(extensionContext);
+      if (result.status === "approved") {
+        void vscode.window.showInformationMessage(
+          `Signed in as ${result.email ?? "your SN15 account"}.`,
+        );
+        void sidebar.webviewProtocol?.request(
+          "stickybit/refreshAuth",
+          undefined,
+        );
+        void vscode.commands.executeCommand("continue.continueGUIView.focus");
+      } else {
+        void vscode.window.showErrorMessage(
+          result.reason ??
+            (result.email
+              ? `Access denied for ${result.email}.`
+              : "Google sign-in was not completed."),
+        );
+      }
+    },
     "continue.viewLogs": async () => {
       captureCommandTelemetry("viewLogs");
       vscode.commands.executeCommand("workbench.action.toggleDevTools");
@@ -882,6 +938,64 @@ const getCommandsMap: (
       await vscode.commands.executeCommand(
         "editor.action.inlineSuggest.trigger",
       );
+    },
+
+    // Composer mode commands - Cursor-like editing experience
+    "continue.composer.open": async () => {
+      captureCommandTelemetry("composer.open");
+      // Open composer with current file (if any)
+      const editor = vscode.window.activeTextEditor;
+      if (!editor) {
+        vscode.window.showWarningMessage("No active editor to compose changes");
+        return;
+      }
+
+      // For now, just navigate to composer - actual opening will be done via protocol
+      await sidebar.webviewProtocol.request("navigateTo", {
+        path: "/composer",
+      });
+    },
+
+    "continue.composer.acceptCurrentDiff": async () => {
+      captureCommandTelemetry("composer.acceptCurrentDiff");
+      // This will be handled by the ComposerPanel keyboard shortcut handler
+      // Just send a message to trigger acceptance
+      await sidebar.webviewProtocol.post("composer/acceptCurrent", undefined);
+    },
+
+    "continue.composer.rejectCurrentDiff": async () => {
+      captureCommandTelemetry("composer.rejectCurrentDiff");
+      await sidebar.webviewProtocol.post("composer/rejectCurrent", undefined);
+    },
+
+    "continue.composer.acceptAll": async () => {
+      captureCommandTelemetry("composer.acceptAll");
+      await sidebar.webviewProtocol.post("composer/acceptAll", undefined);
+    },
+
+    "continue.composer.rejectAll": async () => {
+      captureCommandTelemetry("composer.rejectAll");
+      await sidebar.webviewProtocol.post("composer/rejectAll", undefined);
+    },
+
+    "continue.composer.applyChanges": async () => {
+      captureCommandTelemetry("composer.applyChanges");
+      await sidebar.webviewProtocol.post("composer/applyChanges", undefined);
+    },
+
+    "continue.composer.navigateNext": async () => {
+      captureCommandTelemetry("composer.navigateNext");
+      await sidebar.webviewProtocol.post("composer/navigateNext", undefined);
+    },
+
+    "continue.composer.navigatePrev": async () => {
+      captureCommandTelemetry("composer.navigatePrev");
+      await sidebar.webviewProtocol.post("composer/navigatePrev", undefined);
+    },
+
+    "continue.composer.close": async () => {
+      captureCommandTelemetry("composer.close");
+      await sidebar.webviewProtocol.post("composer/close", undefined);
     },
   };
 };

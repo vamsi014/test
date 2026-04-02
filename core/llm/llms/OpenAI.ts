@@ -482,6 +482,15 @@ class OpenAI extends BaseLLM {
       }
     }
 
+    // vLLM and some OpenAI-compatible servers reject explicit tool_choice "auto" unless the
+    // server is launched with --enable-auto-tool-choice and --tool-call-parser. Omitting the
+    // field matches the Chat Completions API default (auto) and avoids 400 BadRequestError.
+    if (body.tool_choice === "auto") {
+      delete (
+        body as { tool_choice?: ChatCompletionCreateParams["tool_choice"] }
+      ).tool_choice;
+    }
+
     return body;
   }
 
