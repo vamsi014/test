@@ -41,52 +41,13 @@ export const searchWebImpl: ToolImpl = async (args, extras) => {
     }
   }
 
-  // Fallback to default implementation
-  const webResults = await fetchSearchResults(query, 5, extras.fetch);
-
-  console.log(
-    `[searchWeb] Got ${webResults.length} results for query: ${query}`,
-  );
-
-  if (webResults.length === 0) {
-    return [
-      {
-        name: "No Results",
-        description: "Web search returned no results",
-        content: `No web search results found for: "${query}". The search service may be unavailable.`,
-      },
-    ];
-  }
-
-  // Track truncated results
-  const truncatedResults: string[] = [];
-
-  // Check and truncate each result
-  const processedResults = webResults.map((result, index) => {
-    if (result.content.length > DEFAULT_WEB_SEARCH_CHAR_LIMIT) {
-      truncatedResults.push(
-        result.name || result.description || `Result #${index + 1}`,
-      );
-      return {
-        ...result,
-        content: result.content.substring(0, DEFAULT_WEB_SEARCH_CHAR_LIMIT),
-      };
-    }
-    return result;
-  });
-
-  // Add truncation warning if needed
-  if (truncatedResults.length > 0) {
-    processedResults.push({
-      name: "Truncation warning",
-      description: "",
-      content: `The content from the following search results was truncated because it exceeded the ${DEFAULT_WEB_SEARCH_CHAR_LIMIT} character limit: ${truncatedResults.join(", ")}. For more detailed information, consider refining your search query.`,
-    });
-  }
-
-  console.log(
-    `[searchWeb] Returning ${processedResults.length} processed results`,
-  );
-
-  return processedResults;
+  // Web search disabled - requires SN15 internal search backend
+  // To enable: Set STICKYBIT_WEBSEARCH_API environment variable or configure SearxNG
+  return [
+    {
+      name: "Web Search Unavailable",
+      description: "Web search is not configured",
+      content: `Web search is currently unavailable for Stickybit.\n\nThis is an internal SN15 tool and should not depend on external Continue services.\n\nTo enable web search, please:\n1. Set up a SearxNG instance on SN15 infrastructure\n2. Configure STICKYBIT_WEBSEARCH_API environment variable\n3. Or use Brave/Serper API with proper credentials\n\nFor now, I can help with coding tasks without web search. What would you like me to help with?`,
+    },
+  ];
 };
